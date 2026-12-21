@@ -22,7 +22,7 @@ solana-signer = "3"
 solana-transaction = "4"
 
 rand = "0.9"
-rand_chacha = "0.9"
+rand_chacha = "0.10"
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
