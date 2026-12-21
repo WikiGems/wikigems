@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.30",
-    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/outfit": "5.3.1",
     "@solana/web3.js": "1.99.0",
@@ -24,7 +24,7 @@
     "better-auth": "1.7.30",
     "bs58": "6.0.0",
     "effect": "4.2.1",
-    "lucide": "^1.88.0",
+    "lucide": "^1.91.0",
     "qrcode-generator": "2.0.4",
     "solid-js": "2.0.5",
     "web-haptics": "^0.0.6"
