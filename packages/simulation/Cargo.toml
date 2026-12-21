@@ -15,7 +15,7 @@ wikigems-program = { path = "../../programs/wikigems" }
 solana-account = "4"
 solana-clock = "4.0"
 solana-keypair = "3"
-solana-message = "4"
+solana-message = "5"
 solana-program-option = "3"
 solana-program-pack = "3"
 solana-signer = "3"
