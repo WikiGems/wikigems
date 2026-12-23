@@ -22,9 +22,6 @@ concurrency:
   group: production-release
   cancel-in-progress: false
 
-env:
-  LEFTHOOK: "0"
-
 jobs:
   release:
     name: Release to Production
