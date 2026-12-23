@@ -1,0 +1,378 @@
+version: "3"
+
+tasks:
+  # ---------------------------------------------------------------------------
+  # Local development
+  # ---------------------------------------------------------------------------
+  dev:
+    desc: Start full dev environment with Keychain secrets
+    cmds:
+      - bun --no-env-file scripts/with-env.ts run bun --no-env-file scripts/dev.ts
+
+  dev:local:
+    desc: Start local dev stack (LiteSVM + web + worker + DB)
+    cmds:
+      - bun --no-env-file scripts/dev-local.ts {{.CLI_ARGS}}
+
+  dev:local:reset:
+    desc: Reset local state and start local dev stack
+    cmds:
+      - bun --no-env-file scripts/dev-local.ts --reset
+
+  dev:faucet:
+    desc: Credit test USDC to a local wallet (pass `<wallet> [dollars]` after `--`)
+    cmds:
+      - bun --no-env-file scripts/dev-faucet.ts {{.CLI_ARGS}}
+
+  dev:chain:
+    desc: Run local LiteSVM Solana RPC
+    cmds:
+      - bun --no-env-file scripts/local-chain.ts {{.CLI_ARGS}}
+
+  dev:web:
+    desc: Start web Vite dev server on :5173
+    cmds:
+      - bun --no-env-file scripts/with-env.ts run vite apps/web --port 5173
+
+  dev:worker:
+    desc: Start Cloudflare Worker dev server on :8787
+    cmds:
+      - bun --no-env-file scripts/with-env.ts run "${WIKIGEMS_WRANGLER:-wrangler}" dev --port 8787 --env-file /dev/null
+
+  dev:server:
+    desc: Start API server in dev mode
+    cmds:
+      - bun run --cwd apps/server dev
+
+  dev:db:
+    desc: Start local Turso/libSQL dev server on :8080
+    cmds:
+      - turso dev --db-file .data/wikigems.db --port 8080
+
+  # ---------------------------------------------------------------------------
+  # Demo renderer & server
+  # ---------------------------------------------------------------------------
+  demo:
+    desc: Run demo in dev mode (pass flags after `--`)
+    cmds:
+      - bun --no-env-file scripts/demo.ts {{.CLI_ARGS}}
+
+  demo:prod:
+    desc: Run production-style demo server
+    cmds:
+      - bun --no-env-file scripts/demo.ts --prod {{.CLI_ARGS}}
+
+  demo:contract:
+    desc: Generate or check demo contract (pass `-- --check` in CI)
+    cmds:
+      - bun --no-env-file scripts/demo-contract.ts {{.CLI_ARGS}}
+
+  demo:build:web:
+    desc: Build demo Three.js web bundle
+    cmds:
+      - bun run --cwd apps/demo-web build
+
+  demo:build:server:
+    desc: Build demo Rust server bundle
+    cmds:
+      - bun --no-env-file scripts/build-demo-server.ts
+
+  demo:build:
+    desc: Build demo web and Rust server
+    cmds:
+      - task: demo:build:web
+      - task: demo:build:server
+
+  # ---------------------------------------------------------------------------
+  # Build, preview & infrastructure
+  # ---------------------------------------------------------------------------
+  build:
+    desc: Build web application
+    cmds:
+      - bun run --cwd apps/web build
+
+  preview:
+    desc: Preview built web application
+    cmds:
+      - bun run --cwd apps/web preview
+
+  deploy:
+    desc: Build web app and deploy infrastructure
+    cmds:
+      - task: build
+      - task: infra:deploy
+
+  infra:plan:
+    desc: Plan infrastructure changes
+    cmds:
+      - bun run --cwd infra plan {{.CLI_ARGS}}
+
+  infra:deploy:
+    desc: Deploy infrastructure
+    cmds:
+      - bun run --cwd infra deploy {{.CLI_ARGS}}
+
+  infra:destroy:
+    desc: Destroy infrastructure
+    cmds:
+      - bun run --cwd infra destroy {{.CLI_ARGS}}
+
+  infra:drift:
+    desc: Check infrastructure drift
+    cmds:
+      - bun run --cwd infra drift {{.CLI_ARGS}}
+
+  infra:github:plan:
+    desc: Plan GitHub repository configuration via Alchemy
+    cmds:
+      - bun run --cwd infra alchemy plan github.run.ts {{.CLI_ARGS}}
+
+  infra:github:deploy:
+    desc: Apply GitHub repository configuration via Alchemy
+    cmds:
+      - bun run --cwd infra alchemy deploy github.run.ts {{.CLI_ARGS}}
+
+  # ---------------------------------------------------------------------------
+  # Database & secrets
+  # ---------------------------------------------------------------------------
+  db:migrate:
+    desc: Run local database migrations
+    cmds:
+      - bun --no-env-file scripts/with-env.ts run bun --no-env-file scripts/migrate.ts
+
+  db:migrate:stage:
+    desc: Run Turso stage database migrations
+    cmds:
+      - bun --no-env-file infra/scripts/migrate-turso.ts {{.CLI_ARGS}}
+
+  db:generate:
+    desc: Generate auth database schema
+    cmds:
+      - bun --no-env-file scripts/with-env.ts run bun --no-env-file scripts/generate-auth-schema.ts
+
+  secrets:import:
+    desc: Import .env into Keychain bundle
+    cmds:
+      - bun --no-env-file scripts/with-env.ts import {{.CLI_ARGS}}
+
+  secrets:setup:
+    desc: Interactive secrets setup
+    cmds:
+      - bun --no-env-file scripts/with-env.ts setup {{.CLI_ARGS}}
+
+  secrets:set:
+    desc: Set a secret in Keychain bundle
+    cmds:
+      - bun --no-env-file scripts/with-env.ts set {{.CLI_ARGS}}
+
+  secrets:check:
+    desc: Verify required secrets are present
+    cmds:
+      - bun --no-env-file scripts/with-env.ts check {{.CLI_ARGS}}
+
+  # ---------------------------------------------------------------------------
+  # Solana program (Rust / Anchor)
+  # ---------------------------------------------------------------------------
+  check:program:
+    desc: Cargo check Solana program workspace
+    cmds:
+      - cargo check --workspace --locked
+
+  build:program:
+    desc: Build Solana SBF program
+    cmds:
+      - cargo-build-sbf --manifest-path programs/wikigems/Cargo.toml -- --locked
+
+  test:program:
+    desc: Fetch test fixtures, build SBF program, and run cargo test
+    cmds:
+      - bun scripts/fetch-test-programs.ts
+      - task: build:program
+      - cargo test --workspace --locked
+
+  client:program:
+    desc: Generate TypeScript client from Anchor IDL
+    cmds:
+      - bun scripts/generate-program-client.ts
+
+  idl:program:
+    desc: Build Anchor IDL JSON
+    cmds:
+      - anchor idl build -p wikigems_program -o programs/wikigems/idl/wikigems_program.json
+
+  test:chain:integration:
+    desc: Run Solana chain integration tests
+    cmds:
+      - bun scripts/fetch-test-programs.ts
+      - task: build:program
+      - bun scripts/test-chain-integration.ts
+
+  # ---------------------------------------------------------------------------
+  # Quality checks & tests
+  # ---------------------------------------------------------------------------
+  format:
+    desc: Format repository files with oxfmt
+    cmds:
+      - oxfmt
+
+  format:check:
+    desc: Verify formatting with oxfmt
+    cmds:
+      - oxfmt --check
+
+  lint:
+    desc: Lint repository with oxlint
+    cmds:
+      - oxlint {{.CLI_ARGS}}
+
+  lint:fix:
+    desc: Lint and auto-fix with oxlint
+    cmds:
+      - oxlint --fix
+
+  typecheck:
+    desc: Type-check root TypeScript project
+    cmds:
+      - tsc --noEmit
+
+  check:workspaces:
+    desc: Type-check all workspace packages and apps
+    cmds:
+      - bun run --cwd packages/domain typecheck
+      - bun run --cwd packages/client typecheck
+      - bun run --cwd packages/contracts typecheck
+      - bun run --cwd apps/server typecheck
+      - bun run --cwd infra typecheck
+
+  check:architecture:
+    desc: Verify architectural boundaries
+    cmds:
+      - bun scripts/check-architecture.ts
+
+  check:
+    desc: Run format:check, lint, typecheck, workspace typechecks, and unit tests
+    cmds:
+      - task: format:check
+      - task: lint
+      - task: typecheck
+      - task: check:workspaces
+      - task: test
+
+  test:
+    desc: Run Vitest test suite
+    cmds:
+      - bun --bun vitest run {{.CLI_ARGS}}
+
+  test:watch:
+    desc: Run Vitest in watch mode
+    cmds:
+      - bun --bun vitest {{.CLI_ARGS}}
+
+  test:server:
+    desc: Run server and contract tests
+    cmds:
+      - bun --bun vitest run apps/server packages/contracts
+
+  test:e2e:
+    desc: Run account and component E2E suites
+    cmds:
+      - task: test:account
+      - bun run scripts/components-e2e.ts
+
+  test:account:
+    desc: Run account unit and E2E tests
+    cmds:
+      - bun --bun vitest run tests/account.test.ts tests/avatars.test.ts tests/avatar-migration.test.ts
+      - task: build
+      - bun run scripts/account-e2e.ts
+
+  test:trade:
+    desc: Run trade E2E tests
+    cmds:
+      - task: build
+      - bun --no-env-file scripts/account-e2e.ts --trade
+
+  test:market:
+    desc: Run market E2E tests
+    cmds:
+      - task: build
+      - bun --no-env-file scripts/account-e2e.ts --market
+
+  test:email-verification:
+    desc: Run email verification unit and E2E tests
+    cmds:
+      - bun --bun vitest run tests/email-verification.test.ts
+      - task: build
+      - bun run scripts/account-e2e.ts --email-verification
+
+  test:pwa:
+    desc: Run PWA E2E tests
+    cmds:
+      - task: build
+      - bun run scripts/pwa-e2e.ts
+
+  test:haptics:
+    desc: Run haptics E2E tests
+    cmds:
+      - task: build
+      - bun run scripts/account-e2e.ts --haptics
+
+  test:navigation-glass:
+    desc: Run navigation glass E2E tests
+    cmds:
+      - task: build
+      - bun --no-env-file scripts/account-e2e.ts --navigation-glass
+
+  test:route-loading:
+    desc: Run route loading E2E tests
+    cmds:
+      - task: build
+      - bun --no-env-file scripts/account-e2e.ts --route-loading
+
+  test:listing-glass:
+    desc: Run listing glass E2E tests
+    cmds:
+      - task: build
+      - bun --no-env-file scripts/account-e2e.ts --listing-glass
+
+  test:auctions:
+    desc: Run auctions unit and E2E tests
+    cmds:
+      - bun --bun vitest run tests/auction-preview.test.ts
+      - task: build
+      - bun --no-env-file scripts/account-e2e.ts --auctions
+
+  test:settings:
+    desc: Run settings E2E tests
+    cmds:
+      - task: build
+      - bun --no-env-file scripts/account-e2e.ts --settings
+
+  test:components:
+    desc: Run components E2E tests
+    cmds:
+      - task: build
+      - bun run scripts/components-e2e.ts
+
+  # ---------------------------------------------------------------------------
+  # Operations & Git helpers
+  # ---------------------------------------------------------------------------
+  git:prune:
+    desc: Prune merged local branches
+    cmds:
+      - bun scripts/git-prune.ts {{.CLI_ARGS}}
+
+  git:prune:dry:
+    desc: Dry-run prune of merged local branches
+    cmds:
+      - bun scripts/git-prune.ts --dry-run
+
+  release:tag:
+    desc: Create a release tag (pass version and optional `--push` after `--`)
+    cmds:
+      - bun scripts/release-tag.ts {{.CLI_ARGS}}
+
+  smoke:
+    desc: Run smoke checks
+    cmds:
+      - bun scripts/smoke-check.ts {{.CLI_ARGS}}

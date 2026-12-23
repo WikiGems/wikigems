@@ -18,6 +18,7 @@ secrets/.encrypted.*
 .DS_Store
 .flox/
 .direnv/
+.pre-commit-config.yaml
 /result
 /result-*
 .wrangler-home/
