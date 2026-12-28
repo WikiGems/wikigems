@@ -2454,6 +2454,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rand_chacha"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "436542124ba846055e06bed3f40c2705a86c310daa8bb89c8304ff34f0e4a69c"
+dependencies = [
+ "ppv-lite86",
+ "rand_core 0.10.1",
+]
+
+[[package]]
 name = "rand_core"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5358,7 +5368,7 @@ dependencies = [
  "litesvm",
  "mpl-core",
  "rand 0.9.5",
- "rand_chacha 0.9.0",
+ "rand_chacha 0.10.1",
  "serde",
  "serde_json",
  "solana-account",
