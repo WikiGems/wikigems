@@ -21,8 +21,8 @@ solana-program-pack = "3"
 solana-signer = "3"
 solana-transaction = "4"
 
-rand = "0.9"
-rand_chacha = "0.9"
+rand = "0.10.4"
+rand_chacha = "0.10.0"
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
