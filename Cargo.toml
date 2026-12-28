@@ -17,7 +17,7 @@ anchor-spl = { version = "=1.2.2", default-features = false, features = [
   "associated_token",
   "solana-v3",
 ] }
-litesvm = "=0.18.2"
+litesvm = "=0.18.4"
 
 [profile.release]
 overflow-checks = true
