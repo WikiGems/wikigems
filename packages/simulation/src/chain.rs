@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use anchor_lang::{prelude::Pubkey, InstructionData, ToAccountMetas};
 use anchor_spl::{associated_token::get_associated_token_address, token::spl_token};
 use litesvm::{types::TransactionResult, LiteSVM};
-use rand::RngCore;
+use rand::Rng;
 use rand_chacha::ChaCha8Rng;
 use solana_account::Account;
 use solana_clock::Clock;
