@@ -3,7 +3,7 @@ import { copyFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 await $`bun scripts/fetch-test-programs.ts`;
-await $`bun run build:program`;
+await $`task build:program`;
 await $`cargo build --release --locked -p wikigems-demo-server`;
 
 const target = process.env.CARGO_TARGET_DIR ?? "target";

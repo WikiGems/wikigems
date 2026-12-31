@@ -13,9 +13,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  LEFTHOOK: "0"
-
 jobs:
   scope:
     name: Detect affected workspaces
@@ -40,7 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
-      - run: bun run format:check
+      - run: task format:check
 
   lint:
     name: Lint (oxlint)
@@ -60,7 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
-      - run: bun run typecheck && bun run check:workspaces
+      - run: task typecheck && task check:workspaces
 
   build:
     needs: scope
@@ -72,7 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
-      - run: bun run check:architecture && bun run build
+      - run: task check:architecture && task build
 
   test:
     needs: scope
@@ -84,7 +81,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
-      - run: bun run test
+      - run: task test
 
   demo:
     name: Demo renderer
@@ -96,7 +93,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
-      - run: bun run --cwd apps/demo-web typecheck && bun run demo:build:web
+      - run: bun run --cwd apps/demo-web typecheck && task demo:build:web
 
   rust:
     name: Program, simulation and demo API
@@ -110,8 +107,8 @@ jobs:
       - uses: ./.github/actions/setup
       - run: |
           nix develop .#simulation -c bash -ec '
-            bun run demo:contract --check
-            bun run test:program
+            task demo:contract -- --check
+            task test:program
             bun --bun vitest run tests/local-chain.test.ts
           '
 

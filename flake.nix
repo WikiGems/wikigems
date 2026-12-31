@@ -5,6 +5,8 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     sops-nix.url = "github:Mic92/sops-nix";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
+    git-hooks.url = "github:cachix/git-hooks.nix";
+    git-hooks.inputs.nixpkgs.follows = "nixpkgs";
     sbf = {
       url = "tarball+https://static.crates.io/crates/cargo-build-sbf/cargo-build-sbf-4.6.0.crate";
       flake = false;
@@ -16,6 +18,7 @@
       self,
       nixpkgs,
       sops-nix,
+      git-hooks,
       sbf,
       ...
     }:
@@ -25,8 +28,100 @@
         "x86_64-linux"
         "aarch64-linux"
       ];
+      mkHooks =
+        {
+          system,
+          pkgs,
+          includeLocalHooks ? true,
+        }:
+        git-hooks.lib.${system}.run {
+          src = self;
+          hooks = {
+            nixfmt.enable = true;
+
+            oxfmt = {
+              enable = true;
+              package = pkgs.oxfmt;
+            };
+
+            oxlint = {
+              enable = true;
+              package = pkgs.oxlint;
+              entry = "${pkgs.oxlint}/bin/oxlint --deny-warnings";
+            };
+
+            tsc = {
+              enable = includeLocalHooks;
+              name = "tsc";
+              entry = "${pkgs.go-task}/bin/task typecheck";
+              files = "\\.tsx?$";
+              pass_filenames = false;
+            };
+
+            vitest-related = {
+              enable = includeLocalHooks;
+              name = "vitest (related)";
+              entry = "${pkgs.bun}/bin/bun --bun vitest related --run --passWithNoTests";
+              files = "\\.tsx?$";
+            };
+
+            protect-main = {
+              enable = includeLocalHooks;
+              name = "protect main";
+              entry = "./scripts/hooks/protect-main.sh";
+              stages = [ "pre-push" ];
+              pass_filenames = false;
+            };
+
+            pre-push-check = {
+              enable = includeLocalHooks;
+              name = "pre-push check";
+              entry = toString (
+                pkgs.writeShellScript "wikigems-pre-push" ''
+                  set -euo pipefail
+                  ${pkgs.oxfmt}/bin/oxfmt --check
+                  ${pkgs.oxlint}/bin/oxlint --deny-warnings
+                  ${pkgs.go-task}/bin/task typecheck
+                  ${pkgs.go-task}/bin/task check:workspaces
+                  ${pkgs.go-task}/bin/task test
+                ''
+              );
+              stages = [ "pre-push" ];
+              pass_filenames = false;
+            };
+
+            post-merge-prune = {
+              enable = includeLocalHooks;
+              name = "prune merged branches";
+              entry = toString (
+                pkgs.writeShellScript "wikigems-post-merge" ''
+                  set -euo pipefail
+                  branch="$(${pkgs.git}/bin/git symbolic-ref --quiet --short HEAD || true)"
+                  if [ "$branch" = "main" ]; then
+                    ${pkgs.bun}/bin/bun scripts/git-prune.ts --no-fetch
+                  fi
+                ''
+              );
+              stages = [ "post-merge" ];
+              pass_filenames = false;
+            };
+          };
+        };
     in
     {
+      checks = eachSystem (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          pre-commit-check = mkHooks {
+            inherit system pkgs;
+            includeLocalHooks = false;
+          };
+        }
+      );
+
       packages = eachSystem (
         system:
         let
@@ -40,7 +135,7 @@
               bun
               nodejs_24
               git
-              lefthook
+              go-task
               oxfmt
               oxlint
               typescript_7
@@ -77,6 +172,10 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           tools = self.packages.${system};
+          devHooks = mkHooks {
+            inherit system pkgs;
+            includeLocalHooks = true;
+          };
           simulationTools = with pkgs; [
             tools.ci
             rustc
@@ -101,6 +200,7 @@
           default = pkgs.mkShell {
             packages =
               simulationTools
+              ++ devHooks.enabledPackages
               ++ (with pkgs; [
                 wrangler
                 turso-cli
@@ -110,6 +210,7 @@
                 solana-cli
                 anchor
               ]);
+            shellHook = devHooks.shellHook;
             WIKIGEMS_WRANGLER = "${pkgs.wrangler}/bin/wrangler";
             CHROME_PATH = "${chrome}/${executable}";
           };

@@ -30,9 +30,6 @@ concurrency:
   group: production-release
   cancel-in-progress: false
 
-env:
-  LEFTHOOK: "0"
-
 jobs:
   rollback:
     name: Roll Back Production
